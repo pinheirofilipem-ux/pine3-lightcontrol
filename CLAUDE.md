@@ -30,6 +30,11 @@ HA, com a integração em `custom_components/sp110e`.
   teclado (`LightHub.IsPeripheral`) não entram nas cenas nem no "All on/off": configuram-se na
   página PC RGB. O último estado de cada luz do PC fica em `PcRgb.LastState` e é reposto quando
   a luz é detetada; o teclado é detetado sozinho quando se liga o cabo (`DeviceList.Changed`).
+- Gráfica e memórias **a pedido** por omissão (0.7.0, `PcRgb.KeepConnected = false`): o canal USB
+  do LED e o SMBus (PawnIO) só abrem para enviar e fecham 5 s depois (`OnDemandHid/Smbus`); ao
+  arrancar não se lhes envia nada (`IPresettable` só põe o último estado na UI) e a lista de
+  memórias vem de `PcRgb.MemoryModules` (o SMBus só é varrido no "Save and detect"). O
+  utilizador teve falhas do driver da gráfica em jogos e pediu que nada ficasse ligado.
 - Gravação nos dispositivos: só a pedido (botão + confirmação). Memórias: efeito estático
   (config. de efeito + cores, `SaveToDeviceAsync`). Gráfica: a cor vai pelo HID e a
   gravação é a função oficial da AMD `ADL2_Adapter_Radeon_Usb_Led_Flash_Save` (atiadlxx.dll do

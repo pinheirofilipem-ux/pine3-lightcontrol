@@ -288,9 +288,10 @@ public partial class MainWindow : Window
         c.Memory = PcMemory.IsChecked == true;
         c.Mouse = PcMouse.IsChecked == true;
         c.Keyboard = PcKeyboard.IsChecked == true;
+        c.KeepConnected = PcKeepConnected.IsChecked == true;
         _hub.Config.Save();
         PcGpuStatus.Text = PcMemoryStatus.Text = PcMouseStatus.Text = PcKeyboardStatus.Text = "Detecting…";
-        await PcRgb.PcRgbService.DetectAsync(_hub);
+        await PcRgb.PcRgbService.DetectAsync(_hub, fullScan: true);
         UpdatePcStatus();
     }
 
@@ -579,6 +580,7 @@ public partial class MainWindow : Window
         PcMemory.IsChecked = c.PcRgb.Memory;
         PcMouse.IsChecked = c.PcRgb.Mouse;
         PcKeyboard.IsChecked = c.PcRgb.Keyboard;
+        PcKeepConnected.IsChecked = c.PcRgb.KeepConnected;
         HaInsecure.IsChecked = c.HomeAssistant.AllowInvalidCertificate;
         SetTokenHint();
         AppearanceCombo.SelectedItem = AppearanceCombo.Items.OfType<ComboBoxItem>()

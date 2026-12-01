@@ -16,46 +16,85 @@ internal static class PcRgbService
     public static string MouseStatus { get; private set; } = "Off";
     public static string KeyboardStatus { get; private set; } = "Off";
 
-    public static Task DetectAsync(LightHub hub) => Task.Run(() =>
+    /// <summary>Tempo sem envios até a gráfica/memórias a pedido voltarem a ser fechadas.</summary>
+    private static readonly TimeSpan IdleClose = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Deteta o RGB do PC. <paramref name="fullScan"/> (botão "Save and detect") volta a
+    /// procurar as memórias no SMBus; no arranque, a pedido, usa a lista guardada e não
+    /// toca na gráfica nem nas memórias.
+    /// </summary>
+    public static Task DetectAsync(LightHub hub, bool fullScan = false) => Task.Run(() =>
     {
-        lock (DetectGate) Detect(hub);
+        lock (DetectGate) Detect(hub, fullScan);
     });
 
-    private static void Detect(LightHub hub)
+    private static void Detect(LightHub hub, bool fullScan)
     {
         var cfg = hub.Config.PcRgb;
         var lights = new List<ILight>();
+        bool keep = cfg.KeepConnected;
 
         if (cfg.Gpu)
         {
-            var hid = HidSharpLink.OpenRadeon(out var pid, out var problem);
-            if (hid is null) GpuStatus = $"Not found — {problem}";
+            if (keep)
+            {
+                var hid = HidSharpLink.OpenRadeon(out var pid, out var problem);
+                if (hid is null) GpuStatus = $"Not found — {problem}";
+                else
+                {
+                    lights.Add(new RadeonLedLight(hid, pid));
+                    GpuStatus = $"Radeon LED controller found (2516:{pid:X4}), kept connected";
+                }
+            }
             else
             {
-                lights.Add(new RadeonLedLight(hid, pid));
-                GpuStatus = $"Radeon LED controller found (2516:{pid:X4})";
+                // Só confirma que existe (sem abrir): abre-se ao enviar uma cor
+                var dev = HidSharpLink.FindAll(Cmr6000.Vid, d => d.ProductID is Cmr6000.Pid6000 or Cmr6000.Pid6900 &&
+                    d.DevicePath.Contains("mi_01", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                if (dev is null) GpuStatus = "Not found — no Radeon RX 6000 reference LED controller found";
+                else
+                {
+                    var pid = (ushort)dev.ProductID;
+                    var link = new OnDemandHid(() => HidSharpLink.OpenRadeon(out _, out _), IdleClose, "GPU");
+                    lights.Add(new RadeonLedLight(link, pid));
+                    GpuStatus = $"Radeon LED controller found (2516:{pid:X4}), connected only while changing it";
+                }
             }
         }
         else GpuStatus = "Off";
 
         if (cfg.Memory)
         {
-            var bus = PawnIoSmbus.Open(out var problem);
-            if (bus is null) MemoryStatus = $"Not available — {problem}";
-            else
+            var modules = cfg.MemoryModules;
+            if (keep || fullScan || modules.Count == 0)
             {
-                var modules = CorsairDram.Detect(bus, m => Log.Write($"[RAM] {m}"));
-                if (modules.Count == 0)
+                var bus = PawnIoSmbus.Open(out var problem);
+                if (bus is null)
                 {
-                    bus.Dispose();
-                    MemoryStatus = "No Corsair Vengeance RGB Pro DDR4 modules found";
+                    MemoryStatus = $"Not available — {problem}";
+                    modules = new();
                 }
                 else
                 {
-                    lights.Add(new CorsairRamLight(bus, modules));
-                    MemoryStatus = $"{modules.Count} module(s) found at " +
-                                   string.Join(", ", modules.ConvertAll(m => $"0x{m.Address:X2}"));
+                    modules = CorsairDram.Detect(bus, m => Log.Write($"[RAM] {m}"));
+                    if (modules.Count == 0) MemoryStatus = "No Corsair Vengeance RGB Pro DDR4 modules found";
+                    if (modules.Count > 0 && keep)
+                    {
+                        lights.Add(new CorsairRamLight(bus, modules));
+                        bus = null;   // fica com a luz
+                    }
+                    bus?.Dispose();
+                    cfg.MemoryModules = modules;
+                    hub.Config.Save();
                 }
+            }
+            if (modules.Count > 0)
+            {
+                if (!keep)
+                    lights.Add(new CorsairRamLight(new OnDemandSmbus(() => PawnIoSmbus.Open(out _), IdleClose, "RAM"), modules));
+                MemoryStatus = $"{modules.Count} module(s) at " + string.Join(", ", modules.ConvertAll(m => $"0x{m.Address:X2}")) +
+                               (keep ? ", kept connected" : ", connected only while changing them");
             }
         }
         else MemoryStatus = "Off";

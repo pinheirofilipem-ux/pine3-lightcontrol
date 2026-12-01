@@ -44,6 +44,14 @@ public sealed class PcRgbConfig
     /// cenas: configuram-se só aqui.
     /// </summary>
     public Dictionary<string, Scenes.SceneLightState> LastState { get; set; } = new();
+    /// <summary>
+    /// Manter a gráfica (canal USB do LED) e as memórias (SMBus pelo PawnIO) sempre
+    /// ligadas. Desligado (por omissão desde a 0.7.0): só se ligam para enviar uma cor e
+    /// fecham ao fim de uns segundos; ao arrancar a app não lhes envia nada.
+    /// </summary>
+    public bool KeepConnected { get; set; }
+    /// <summary>Módulos de memória da última procura no SMBus (o arranque não volta a procurar).</summary>
+    public List<PcRgb.CorsairDramModule> MemoryModules { get; set; } = new();
 }
 
 /// <summary>Ligação ao servidor SDK do OpenRGB (gráfica, memórias, periféricos...).</summary>

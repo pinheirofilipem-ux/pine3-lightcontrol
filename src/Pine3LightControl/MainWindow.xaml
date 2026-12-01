@@ -324,7 +324,10 @@
                             <CheckBox x:Name="PcKeyboard" Content="Ducky OK-M 75 keyboard (VIA)" />
                             <TextBlock x:Name="PcKeyboardStatus" Style="{StaticResource Muted}" Margin="28,2,0,10" />
                             <TextBlock Style="{StaticResource Muted}" Margin="0,0,0,10" FontSize="12"
-                                       Text="Close G HUB and VIA while using these. The keyboard only works over the USB cable; plug it in at any time and it's picked up automatically. The last setting of each device is restored when the app starts." />
+                                       Text="Close G HUB and VIA while using these. The keyboard only works over the USB cable; plug it in at any time and it's picked up automatically. The mouse and keyboard get their last setting back when the app starts." />
+                            <CheckBox x:Name="PcKeepConnected" Content="Keep the graphics card and memory connected" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="28,2,0,10" FontSize="12"
+                                       Text="Off (recommended): they are only opened for a few seconds while you change a color, and nothing is sent to them when the app starts — they keep their own lighting (save it to them below). On: the USB and SMBus connections stay open and the last colors are sent at startup." />
                             <Button Content="Save and detect" HorizontalAlignment="Left" Click="PcDetect_Click" />
                         </StackPanel>
                     </Border>

@@ -169,7 +169,7 @@ public static class CorsairDram
 }
 
 /// <summary>Todos os módulos de memória como uma luz: on/off, brilho (cor escalada) e cor.</summary>
-public sealed class CorsairRamLight : LightBase, IDisposable
+public sealed class CorsairRamLight : LightBase, IDisposable, IPresettable
 {
     private readonly ISmbus _bus;
     private readonly IReadOnlyList<CorsairDramModule> _modules;
@@ -249,6 +249,14 @@ public sealed class CorsairRamLight : LightBase, IDisposable
         });
         await tcs.Task.ConfigureAwait(false);
         return ok;
+    }
+
+    public void Preset(bool on, int brightness, RgbColor color, int effect)
+    {
+        IsOn = on;
+        Brightness = Math.Clamp(brightness, 1, 255);
+        Color = color;
+        RaiseChanged();
     }
 
     public Task WhenSent() => _queue.WhenIdle();

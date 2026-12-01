@@ -92,7 +92,13 @@ public sealed class LightHub : IAsyncDisposable
                 if (!_known.Add(l)) continue;
             if (Config.PcRgb.LastState.TryGetValue(l.Id, out var st))
             {
-                try { SceneEngine.Apply(new Scene { Lights = { st } }, _ => l); }
+                try
+                {
+                    // Gráfica e memórias a pedido: mostra a última cor sem enviar nada
+                    // (o dispositivo mantém a sua, ou a gravada nele)
+                    if (!Config.PcRgb.KeepConnected && l is PcRgb.IPresettable p) Preset(p, l, st);
+                    else SceneEngine.Apply(new Scene { Lights = { st } }, _ => l);
+                }
                 catch (Exception e) { Log.Write($"[PC RGB] repor {l.Id}: {e.Message}"); }
             }
             var captured = l;
@@ -125,6 +131,15 @@ public sealed class LightHub : IAsyncDisposable
     }
 
     public ILight? FindLight(string id) => Lights.FirstOrDefault(l => l.Id == id);
+
+    private static void Preset(PcRgb.IPresettable p, ILight l, SceneLightState st)
+    {
+        int effect = st.Effect is { } name
+            ? l.Effects.ToList().FindIndex(e => string.Equals(e, name, StringComparison.OrdinalIgnoreCase))
+            : 0;
+        var color = RgbColor.TryParse(st.Color, out var c) ? c : l.Color;
+        p.Preset(st.On, st.Brightness ?? l.Brightness, color, Math.Max(effect, 0));
+    }
 
     /// <summary>Guarda o estado de uma luz do PC (gravação agrupada, 2 s depois da última alteração).</summary>
     private void RememberPcState(ILight l)

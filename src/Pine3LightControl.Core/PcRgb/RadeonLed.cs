@@ -94,7 +94,7 @@ public static class Cmr6000
 }
 
 /// <summary>O logótipo Radeon como luz: on/off, brilho, cor e 3 efeitos.</summary>
-public sealed class RadeonLedLight : LightBase, IDisposable
+public sealed class RadeonLedLight : LightBase, IDisposable, IPresettable
 {
     private static readonly string[] EffectNames = { "Static", "Breathing", "Color cycle" };
     private readonly IHidLink _hid;
@@ -160,6 +160,15 @@ public sealed class RadeonLedLight : LightBase, IDisposable
         Effect = index;
         IsOn = true;
         Push();
+        RaiseChanged();
+    }
+
+    public void Preset(bool on, int brightness, RgbColor color, int effect)
+    {
+        IsOn = on;
+        Brightness = Math.Clamp(brightness, 1, 255);
+        Color = color;
+        Effect = effect >= 0 && effect < EffectNames.Length ? effect : 0;
         RaiseChanged();
     }
 
