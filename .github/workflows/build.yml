@@ -1,4 +1,5 @@
-# Compila e testa em Windows a cada push. Cria a release no GitHub com o instalador
+# Compila e testa em Windows e Linux a cada push. Cria a release no GitHub com o
+# instalador Windows e os pacotes Linux
 # numa tag v<versão> (tem de bater com o .csproj) ou quando é corrido à mão
 # (Actions → Build → Run workflow) com "release" ligado: aí cria a tag v<versão>.
 name: Build
@@ -42,6 +43,35 @@ jobs:
         run: |
           python -m unittest discover -s tests/ha -v
           pytest -c tests/ha_integration/pytest.ini --rootdir tests/ha_integration tests/ha_integration -v
+
+  # Versão Linux: testes, .deb e .tar.gz, e auto-teste da UI instalada (Xvfb)
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      AVALONIA_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Testes
+        run: dotnet test tests/Pine3LightControl.Tests -c Release --nologo
+      - name: Pacotes
+        run: ./build-linux.sh
+      - name: Auto-teste da UI
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb dbus ./dist/*.deb
+          code=0
+          timeout 120 xvfb-run -a dbus-run-session pine3-lightcontrol --self-test || code=$?
+          cat /tmp/Pine3LightControl-selftest/pine3lightcontrol.log
+          exit $code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pine3-lightcontrol-linux
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
 
   build:
     runs-on: windows-latest
@@ -115,3 +145,21 @@ jobs:
           generate_release_notes: true
           # Versões 0.x são de teste
           prerelease: ${{ startsWith(steps.ver.outputs.version, '0.') }}
+
+  # Junta os pacotes Linux à release criada pelo job do Windows
+  release-linux:
+    needs: [build, linux]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pine3-lightcontrol-linux
+          path: dist
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Pine3LightControl/Pine3LightControl.csproj | head -1)
+          gh release upload "v$v" dist/*.deb dist/*.tar.gz --clobber

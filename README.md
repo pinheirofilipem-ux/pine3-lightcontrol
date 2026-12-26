@@ -1,6 +1,6 @@
 # Pine3 Light Control
 
-Windows tray app (WPF, .NET 10) with a control panel for the lights you have in
+Tray app for Windows (WPF) and [Linux](#linux) (Avalonia), on .NET 10, with a control panel for the lights you have in
 Home Assistant, and **scenes** that combine them. It's the sibling of
 [Pine3 Monitor](https://github.com/pinheirofilipem-ux/pine3-monitor) and uses the same look.
 
@@ -51,13 +51,39 @@ ordinary lights for this app.
 The code also compiles on Linux or macOS (`EnableWindowsTargeting`), and the tests run there:
 `dotnet test tests/Pine3LightControl.Tests`.
 
+## Linux
+
+Same pages, scenes and tray as on Windows, for 64-bit (x64) desktops. .NET is included.
+
+- **Debian, Ubuntu, Mint:** `sudo apt install ./pine3-lightcontrol_<version>_amd64.deb`
+- **Other distributions:** unpack `pine3-lightcontrol-<version>-linux-x64.tar.gz` and run
+  `sudo ./install.sh` (it installs to `/opt`; `sudo ./install.sh --remove` uninstalls).
+
+Differences from Windows:
+
+- **It runs as your normal user**, not as administrator. The installers add udev rules that give
+  the logged-in user access to the graphics card's LED, the Logitech receiver and the Ducky
+  keyboard. Replug the device, or restart the PC, if it says there's no permission.
+- **Corsair memory** needs a one-time setup, because it opens the SMBus to your user's programs:
+  `sudo /usr/lib/pine3-lightcontrol/enable-memory.sh` (`/opt/pine3-lightcontrol/enable-memory.sh`
+  with the .tar.gz; `--remove` undoes it). Intel chipsets only, like on Windows.
+- **Saving the color into the graphics card** isn't available: it's a function of AMD's Windows driver.
+- **The Home Assistant token** is stored in `~/.config/Pine3LightControl/config.json`, unencrypted,
+  in a file only your user can read.
+- **GNOME** only shows tray icons with the AppIndicator extension (Ubuntu includes it). Without it,
+  closing the window minimizes it.
+
+The PC RGB part has been tested with simulated devices, not yet on real hardware under Linux.
+
+Build it with `./build-linux.sh` (.NET 10 SDK); the packages end up in `dist/`.
+
 ## Release
 
 1. Bump the version in `src/Pine3LightControl/Pine3LightControl.csproj` (`<Version>`)
    and `installer.iss` (`AppVersion`).
 2. GitHub Actions → **Build** → **Run workflow** with **release** ticked (or push a tag
-   `v<version>`). It builds and tests on Windows and publishes the installer as a
-   pre-release while the version is 0.x.
+   `v<version>`). It builds and tests on Windows and Linux and publishes the
+   installer and the Linux packages as a pre-release while the version is 0.x.
 
 ## First use
 
@@ -80,11 +106,11 @@ Then create scenes on the **Scenes** page.
 
 ## Where things live
 
-| What | Where |
-|---|---|
-| Program | `C:\Program Files\Pine3 Light Control` |
-| Settings and scenes | `%APPDATA%\Pine3LightControl\config.json` |
-| Log | `%APPDATA%\Pine3LightControl\pine3lightcontrol.log` |
+| What | Windows | Linux |
+|---|---|---|
+| Program | `C:\Program Files\Pine3 Light Control` | `/usr/lib/pine3-lightcontrol` (.deb) or `/opt/pine3-lightcontrol` |
+| Settings and scenes | `%APPDATA%\Pine3LightControl\config.json` | `~/.config/Pine3LightControl/config.json` |
+| Log | `%APPDATA%\Pine3LightControl\pine3lightcontrol.log` | `~/.config/Pine3LightControl/pine3lightcontrol.log` |
 
 ## Project layout
 
@@ -92,9 +118,12 @@ Then create scenes on the **Scenes** page.
 src/Pine3LightControl.Core   no Windows APIs: Home Assistant and OpenRGB clients, Radeon
                              (CMR6000) and Corsair DRAM protocols, light model, scenes, config
 src/Pine3LightControl        WPF app: tray, control panel, HID (HidSharp), SMBus (PawnIO)
+src/Pine3LightControl.Linux  Avalonia app: tray, control panel, HID (hidraw), SMBus (i2c-dev)
+packaging/linux              desktop entry, udev rules, install scripts
 tests/                       xUnit: send queue, scenes, fake HA and OpenRGB servers
 custom_components/sp110e/    Home Assistant integration for SP110E (HACS)
 tests/ha, tests/ha_integration   Python tests of the integration
 installer.iss                Inno Setup script
 build.bat                    tests + build + installer
+build-linux.sh               Linux build: .deb and .tar.gz
 ```

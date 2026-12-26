@@ -1,0 +1,16 @@
+# Pine3 Light Control: acesso aos LEDs por USB (hidraw) para quem tem a sessão aberta no PC.
+# Só os dispositivos que a app conhece. Fica de fora a interface por onde o teclado manda
+# as teclas (protocolo 01), para nenhum programa as poder ler.
+ACTION=="remove", GOTO="pine3_end"
+SUBSYSTEM!="hidraw", GOTO="pine3_end"
+SUBSYSTEMS=="usb", ATTRS{bInterfaceProtocol}=="01", GOTO="pine3_end"
+
+# Logótipo das Radeon RX 6000 de referência (Cooler Master)
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="2516", ATTRS{idProduct}=="014d", TAG+="uaccess"
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="2516", ATTRS{idProduct}=="015b", TAG+="uaccess"
+# Recetor Logitech LIGHTSPEED (G903)
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c539", TAG+="uaccess"
+# Ducky OK-M 75 com fio
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="28e9", ATTRS{idProduct}=="31c6", TAG+="uaccess"
+
+LABEL="pine3_end"

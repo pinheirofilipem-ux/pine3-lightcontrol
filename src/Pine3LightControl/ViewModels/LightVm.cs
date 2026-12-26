@@ -1,6 +1,11 @@
 using System;
 using System.Collections.Generic;
+#if LINUX
+using Avalonia.Media;
+using Brush = Avalonia.Media.IBrush;
+#else
 using System.Windows.Media;
+#endif
 using Pine3LightControl.Core.Lights;
 
 namespace Pine3LightControl.ViewModels;
@@ -28,6 +33,7 @@ public sealed class LightVm : Observable
     public bool IsAvailable => Light.IsAvailable;
     public string SourceText => Light.Source switch { LightSource.OpenRgb => "OpenRGB", LightSource.Pc => "PC", _ => "Home Assistant" };
     public string SourceGlyph => Light.Source == LightSource.HomeAssistant ? "\uE80F" : "\uE7F8";
+    public bool IsFromHomeAssistant => Light.Source == LightSource.HomeAssistant;
     public double CardOpacity => IsAvailable ? 1.0 : 0.6;
 
     // ── Capacidades ──
@@ -133,19 +139,21 @@ public sealed class LightVm : Observable
         }
     }
 
-    public SolidColorBrush ColorBrush => Brush(Light.Color);
+    public SolidColorBrush ColorBrush => SolidBrush(Light.Color);
 
     /// <summary>Bolinha do cabeçalho: cor atual se ligada, cinzento se desligada.</summary>
     public Brush PreviewBrush => IsAction ? Brushes.Transparent :
         !_isOn ? new SolidColorBrush(Color.FromArgb(0x40, 0x80, 0x80, 0x80)) :
         HasColor ? ColorBrush :
-        HasColorTemp ? Brush(RgbColor.FromKelvin(Light.ColorTempKelvin)) :
-        Brush(RgbColor.FromKelvin(3000));
+        HasColorTemp ? SolidBrush(RgbColor.FromKelvin(Light.ColorTempKelvin)) :
+        SolidBrush(RgbColor.FromKelvin(3000));
 
-    private static SolidColorBrush Brush(RgbColor c)
+    private static SolidColorBrush SolidBrush(RgbColor c)
     {
         var b = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B));
+#if !LINUX
         b.Freeze();
+#endif
         return b;
     }
 

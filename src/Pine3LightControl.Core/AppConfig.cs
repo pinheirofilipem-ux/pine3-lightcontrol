@@ -9,7 +9,7 @@ public sealed class HomeAssistantConfig
 {
     /// <summary>Ex.: http://homeassistant.local:8123</summary>
     public string Url { get; set; } = "";
-    /// <summary>Long-lived access token, cifrado com DPAPI (ver <see cref="Secret"/>).</summary>
+    /// <summary>Long-lived access token, cifrado com DPAPI no Windows (ver <see cref="Secret"/>).</summary>
     public string TokenProtected { get; set; } = "";
     /// <summary>Aceitar certificados autoassinados (HA local em https).</summary>
     public bool AllowInvalidCertificate { get; set; }
@@ -105,16 +105,32 @@ public sealed class AppConfig
             {
                 Directory.CreateDirectory(AppPaths.DataDir);
                 var tmp = AppPaths.ConfigFile + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
+                WritePrivate(tmp, JsonSerializer.Serialize(this, Json));
                 File.Move(tmp, AppPaths.ConfigFile, overwrite: true);
             }
             catch (Exception e) { Log.Write($"[Config] erro a gravar: {e.Message}"); }
         }
     }
+
+    /// <summary>
+    /// Em Linux não há DPAPI: o ficheiro (que tem o token do HA) nasce legível só pelo
+    /// próprio utilizador (0600). No Windows protege-o a cifra e a pasta do perfil.
+    /// </summary>
+    internal static void WritePrivate(string path, string text)
+    {
+        var o = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows())
+        {
+            File.Delete(path);   // o modo só se aplica a ficheiros novos
+            o.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+        using var w = new StreamWriter(path, o);
+        w.Write(text);
+    }
 }
 
 /// <summary>
-/// Proteção de segredos. Por defeito não faz nada (testes, Linux); a app Windows
+/// Proteção de segredos. Por defeito não faz nada (testes; em Linux protege-o o modo 0600 do ficheiro); a app Windows
 /// liga aqui o DPAPI (CurrentUser) no arranque.
 /// </summary>
 public static class Secret

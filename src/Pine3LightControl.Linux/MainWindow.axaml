@@ -1,0 +1,533 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pine3LightControl.ViewModels"
+        x:Class="Pine3LightControl.MainWindow"
+        Title="Pine3 Light Control"
+        Width="1080" Height="740" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        Icon="avares://pine3-lightcontrol/Assets/icon64.png">
+    <!-- Mesmas páginas da versão Windows (src/Pine3LightControl/MainWindow.xaml) -->
+    <Window.Resources>
+        <!-- ══ Cartão de uma luz ══ -->
+        <DataTemplate x:Key="LightCard" x:DataType="vm:LightVm">
+            <Border Classes="card" Width="340" Margin="0,0,12,12" Opacity="{Binding CardOpacity}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsOn}" Content="On"
+                                  VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="0"
+                                  IsEnabled="{Binding IsAvailable}"
+                                  IsVisible="{Binding HasPower}" />
+                        <Button DockPanel.Dock="Right" Content="Activate" Click="Activate_Click"
+                                VerticalAlignment="Center" Margin="8,0,0,0" IsEnabled="{Binding IsAvailable}"
+                                IsVisible="{Binding IsAction}" />
+                        <Ellipse Width="16" Height="16" Fill="{Binding PreviewBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <DockPanel>
+                                <PathIcon Data="{StaticResource IconHome}" Width="11" Height="11" Margin="0,0,5,0" IsVisible="{Binding IsFromHomeAssistant}" />
+                                <PathIcon Data="{StaticResource IconPc}" Width="11" Height="11" Margin="0,0,5,0" IsVisible="{Binding !IsFromHomeAssistant}" />
+                                <TextBlock Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                    <Run Text="{Binding SourceText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" />
+                                </TextBlock>
+                            </DockPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel IsEnabled="{Binding IsAvailable}">
+                        <!-- Brilho -->
+                        <DockPanel Margin="0,4,0,0" IsVisible="{Binding HasBrightness}">
+                            <PathIcon Classes="row" Data="{StaticResource IconBrightness}" ToolTip.Tip="Brightness" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding BrightnessText}" Width="40" TextAlignment="Right"
+                                       VerticalAlignment="Center" Classes="muted" />
+                            <Slider Minimum="1" Maximum="100" Value="{Binding Brightness}" VerticalAlignment="Center"
+                                    />
+                        </DockPanel>
+
+                        <!-- Cor -->
+                        <WrapPanel Margin="26,10,0,0" IsVisible="{Binding HasColor}">
+                            <Button Classes="swatch" Background="#FF0000" Click="Swatch_Click" ToolTip.Tip="Red" />
+                            <Button Classes="swatch" Background="#FF7A00" Click="Swatch_Click" ToolTip.Tip="Orange" />
+                            <Button Classes="swatch" Background="#FFD400" Click="Swatch_Click" ToolTip.Tip="Yellow" />
+                            <Button Classes="swatch" Background="#00FF40" Click="Swatch_Click" ToolTip.Tip="Green" />
+                            <Button Classes="swatch" Background="#00E5FF" Click="Swatch_Click" ToolTip.Tip="Cyan" />
+                            <Button Classes="swatch" Background="#0040FF" Click="Swatch_Click" ToolTip.Tip="Blue" />
+                            <Button Classes="swatch" Background="#8A00FF" Click="Swatch_Click" ToolTip.Tip="Purple" />
+                            <Button Classes="swatch" Background="#FF00B4" Click="Swatch_Click" ToolTip.Tip="Pink" />
+                            <Button Classes="swatch" Background="#FFFFFF" Click="Swatch_Click" ToolTip.Tip="White" />
+                            <Button Width="26" Height="26" Padding="0" Margin="0,0,6,6" Click="CustomColor_Click"
+                                    ToolTip.Tip="Custom color…" FontSize="12">
+<PathIcon Data="{StaticResource IconPalette}" Width="12" Height="12" /></Button>
+                        </WrapPanel>
+
+                        <!-- Temperatura de cor -->
+                        <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasColorTemp}">
+                            <PathIcon Classes="row" Data="{StaticResource IconTemp}" ToolTip.Tip="Color temperature" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ColorTempText}" Width="56" TextAlignment="Right"
+                                       VerticalAlignment="Center" Classes="muted" />
+                            <Slider Minimum="0" Maximum="100" Value="{Binding ColorTemp}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <!-- Efeitos -->
+                        <DockPanel Margin="0,8,0,0" IsVisible="{Binding HasEffects}">
+                            <PathIcon Classes="row" Data="{StaticResource IconEffect}" ToolTip.Tip="Effect" />
+                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Effects}" SelectedIndex="{Binding EffectIndex}" MaxDropDownHeight="320" />
+                        </DockPanel>
+
+                        <!-- Velocidade do efeito -->
+                        <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasSpeed}">
+                            <PathIcon Classes="row" Data="{StaticResource IconSpeed}" ToolTip.Tip="Effect speed" />
+                            <Slider Minimum="0" Maximum="100" Value="{Binding Speed}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <!-- Canal branco (RGBW) -->
+                        <DockPanel Margin="0,6,0,0" IsVisible="{Binding HasWhite}">
+                            <PathIcon Classes="row" Data="{StaticResource IconWhite}" ToolTip.Tip="White channel" />
+                            <Slider Minimum="0" Maximum="100" Value="{Binding White}" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ══ Navegação ══ -->
+        <DockPanel Grid.Column="0" Margin="12,16,8,12">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,20">
+                <Image Source="avares://pine3-lightcontrol/Assets/icon64.png" Width="32" Height="32"
+                       RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <TextBlock Text="Pine3 Light Control" FontSize="16" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="10,0,0,0" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Bottom" x:Name="NavFooter" Classes="muted"
+                       FontSize="11" Margin="8,0,0,0" />
+            <ListBox x:Name="Nav" SelectionChanged="Nav_SelectionChanged" Background="Transparent">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="CornerRadius" Value="4" />
+                        <Setter Property="Padding" Value="12,9" />
+                        <Setter Property="Margin" Value="0,1" />
+                    </Style>
+                </ListBox.Styles>
+                <ListBoxItem Tag="Lights">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconBulb}" Margin="0,0,12,0" />
+                        <TextBlock Text="Lights" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Scenes">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconStar}" Margin="0,0,12,0" />
+                        <TextBlock Text="Scenes" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Pc">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconPc}" Margin="0,0,12,0" />
+                        <TextBlock Text="PC RGB" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="HomeAssistant">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconHome}" Margin="0,0,12,0" />
+                        <TextBlock Text="Home Assistant" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="Settings">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconCog}" Margin="0,0,12,0" />
+                        <TextBlock Text="Settings" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem Tag="About">
+                    <StackPanel Orientation="Horizontal">
+                        <PathIcon Data="{StaticResource IconInfo}" Margin="0,0,12,0" />
+                        <TextBlock Text="About" />
+                    </StackPanel>
+                </ListBoxItem>
+            </ListBox>
+        </DockPanel>
+
+        <!-- ══ Páginas ══ -->
+        <Grid Grid.Column="1" Margin="8,16,16,12">
+
+            <!-- ── Lights ── -->
+            <ScrollViewer x:Name="PageLights" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,8,0">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Content="All on" Margin="0,0,8,0" Click="AllOn_Click" />
+                            <Button Content="All off" Click="AllOff_Click" />
+                        </StackPanel>
+                        <TextBlock Text="Lights" Classes="page" />
+                    </DockPanel>
+
+                    <!-- Cenas: um clique ativa -->
+                    <DockPanel x:Name="QuickScenesBar" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right" Content="Edit scenes" Click="GoScenes_Click" VerticalAlignment="Top" />
+                        <ItemsControl x:Name="QuickScenes">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SceneVm">
+                                    <Button Margin="0,0,8,8" Padding="14,6" Click="ActivateScene_Click" ToolTip.Tip="{Binding Details}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <PathIcon Data="{StaticResource IconStar}" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+
+                    <Border x:Name="LightsEmpty" Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="No lights yet" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Connect Home Assistant and choose which lights, switches and scenes to show here, and add your PC's RGB (graphics card, memory, peripherals) through OpenRGB." />
+                            <WrapPanel>
+                                <Button Content="Connect Home Assistant" Margin="0,0,8,0" Click="GoHa_Click" />
+                                <Button Content="Add PC RGB" Click="GoPc_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="PcHeader" Text="PC" Classes="title" />
+                    <ItemsControl x:Name="PcLightsList" ItemTemplate="{StaticResource LightCard}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock x:Name="HaHeader" Text="Home Assistant" Classes="title" Margin="0,8,0,8" />
+                    <ItemsControl x:Name="HaLightsList" ItemTemplate="{StaticResource LightCard}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ── Scenes ── -->
+            <ScrollViewer x:Name="PageScenes" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Scenes" Classes="page" />
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="New scene" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Set the lights the way you want them (on the Lights page), tick the ones that belong to the scene, give it a name and save. Activating the scene puts each light back exactly like this." />
+                            <DockPanel Margin="0,0,0,10">
+                                <Button DockPanel.Dock="Right" Content="Save from current state" Margin="8,0,0,0" Click="CreateScene_Click" />
+                                <TextBox x:Name="NewSceneName" PlaceholderText="Scene name, e.g. Movie, Work, Gaming" />
+                            </DockPanel>
+                            <TextBlock x:Name="NewSceneEmpty" Classes="muted" IsVisible="False"
+                                       Text="No lights yet: choose Home Assistant entities first." />
+                            <ItemsControl x:Name="NewSceneLights">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SceneLightChoice">
+                                        <DockPanel Margin="0,2">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Now}" Classes="muted"
+                                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <CheckBox IsChecked="{Binding Include}"><TextBlock Text="{Binding Name}" /></CheckBox>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="Your scenes" Classes="title" Margin="0,4,0,8" />
+                    <TextBlock x:Name="ScenesEmpty" Classes="muted" Margin="0,0,0,12" Text="None yet." />
+                    <ItemsControl x:Name="ScenesList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SceneVm">
+                                <Border Classes="card">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                            <Button Content="Activate" Margin="0,0,8,0" Click="ActivateScene_Click" />
+                                            <Button Content="Save current state" Margin="0,0,8,0" Click="UpdateScene_Click"
+                                                    ToolTip.Tip="Replace the saved state with how the same lights are now" />
+                                            <Button Margin="0,0,4,0" Click="SceneUp_Click" ToolTip.Tip="Move up">
+<PathIcon Data="{StaticResource IconUp}" Width="12" Height="12" /></Button>
+                                            <Button Margin="0,0,8,0" Click="SceneDown_Click" ToolTip.Tip="Move down">
+<PathIcon Data="{StaticResource IconDown}" Width="12" Height="12" /></Button>
+                                            <Button Click="DeleteScene_Click" ToolTip.Tip="Delete">
+<PathIcon Data="{StaticResource IconDelete}" Width="12" Height="12" /></Button>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,16,0">
+                                            <TextBox Text="{Binding Name, Mode=OneWay}" LostFocus="SceneName_LostFocus" MaxWidth="320"
+                                                     HorizontalAlignment="Left" MinWidth="200" FontWeight="SemiBold" ToolTip.Tip="Rename" />
+                                            <TextBlock Text="{Binding Summary}" Classes="muted" Margin="0,6,0,4" />
+                                            <TextBlock Text="{Binding Details}" Classes="muted" FontSize="12" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ── PC RGB (OpenRGB) ── -->
+            <ScrollViewer x:Name="PagePc" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="PC RGB" Classes="page" />
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Built in (no extra software)" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Pine3 Light Control talks to these directly. Close OpenRGB, Solaar and other RGB apps so they don't fight over the same LEDs." />
+                            <CheckBox x:Name="PcGpu" Content="Radeon RX 6000 reference logo (USB)" />
+                            <TextBlock x:Name="PcGpuStatus" Classes="muted" Margin="28,2,0,10" />
+                            <CheckBox x:Name="PcMemory" Content="Corsair Vengeance RGB Pro DDR4 memory (SMBus)" />
+                            <TextBlock Classes="muted" Margin="28,2,0,2" FontSize="12"
+                                       Text="Uses the kernel's i2c-dev driver, which needs a one-time setup (enable-memory.sh, see the README), with the same protocol and safety checks as OpenRGB: only DDR4 RGB addresses, only modules that identify as Vengeance RGB Pro, colors sent in volatile direct mode." />
+                            <TextBlock x:Name="PcMemoryStatus" Classes="muted" Margin="28,2,0,10" />
+                            <CheckBox x:Name="PcMouse" Content="Logitech mouse (LIGHTSPEED receiver, e.g. G903)" />
+                            <TextBlock x:Name="PcMouseStatus" Classes="muted" Margin="28,2,0,10" />
+                            <CheckBox x:Name="PcKeyboard" Content="Ducky OK-M 75 keyboard (VIA)" />
+                            <TextBlock x:Name="PcKeyboardStatus" Classes="muted" Margin="28,2,0,10" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10" FontSize="12"
+                                       Text="Close VIA while using these. The keyboard only works over the USB cable; plug it in at any time and it's picked up automatically. The mouse and keyboard get their last setting back when the app starts." />
+                            <CheckBox x:Name="PcKeepConnected" Content="Keep the graphics card and memory connected" />
+                            <TextBlock Classes="muted" Margin="28,2,0,10" FontSize="12"
+                                       Text="Off (recommended): they are only opened for a few seconds while you change a color, and nothing is sent to them when the app starts — they keep their own lighting. On: the USB and SMBus connections stay open and the last colors are sent at startup." />
+                            <Button Content="Save and detect" HorizontalAlignment="Left" Click="PcDetect_Click" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Mouse and keyboard" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Set up here: they are not part of the scenes or of All on / All off. Whatever you set is remembered and sent again when they are detected." />
+                            <TextBlock x:Name="PeripheralsEmpty" Classes="muted" Margin="0,0,0,4"
+                                       Text="None detected. Turn them on above and connect the keyboard with the USB cable." />
+                            <ItemsControl x:Name="PeripheralsList" ItemTemplate="{StaticResource LightCard}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Keep the color before the app starts" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Colors are normally sent live and are lost when the PC turns off, so until Pine3 Light Control starts the memory shows the lighting stored in it. Save the current color into it to see it from power-on. The graphics card can only be saved from the Windows version: it uses a function of AMD's Windows driver." />
+                            <TextBlock Classes="muted" Margin="0,0,0,10" FontSize="12"
+                                       Text="This writes to the modules' own memory (like iCUE's hardware lighting): do it once when you've picked the color you want, not every time." />
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="RamSaveButton" Content="Save memory color to the modules" Click="RamSave_Click" MinWidth="240" />
+                                <TextBlock x:Name="RamSaveStatus" Classes="muted" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="OpenRGB (optional, for other devices)" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Graphics card, memory and other PC RGB are controlled through OpenRGB, which must be running in the background with its SDK server on." />
+                            <TextBlock Classes="muted" Margin="0,0,0,10" TextWrapping="Wrap">
+                                <Run Text="1. Install OpenRGB with its udev rules." /><LineBreak />
+                                <Run Text="2. In OpenRGB: SDK Server → Start Server. In Settings, turn on Start at login, Start minimized and Start server." /><LineBreak />
+                                <Run Text="3. Turn off above any device you control with OpenRGB, so they don't fight over the same LEDs." />
+                            </TextBlock>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="200" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Address" Classes="field" />
+                                <TextBox x:Name="OrgbHost" Grid.Column="1" Margin="0,0,16,10" />
+                                <TextBlock Grid.Column="2" Text="Port" Classes="field" />
+                                <TextBox x:Name="OrgbPort" Grid.Column="3" Margin="0,0,0,10" />
+                            </Grid>
+                            <WrapPanel>
+                                <CheckBox x:Name="OrgbEnabled" Content="Use OpenRGB" VerticalAlignment="Center" Margin="0,0,16,8" />
+                                <Button Content="Save and connect" Margin="0,0,8,8" Click="OrgbConnect_Click" />
+                                <Button Content="Get OpenRGB" Margin="0,0,8,8" Click="OrgbDownload_Click" />
+                            </WrapPanel>
+                            <TextBlock x:Name="OrgbStatus" Classes="muted" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Devices" Classes="title" />
+                            <TextBlock Classes="muted" Margin="0,0,0,10"
+                                       Text="Tick the devices to show on the Lights page and use in scenes. Devices with the same name (e.g. memory modules) are controlled together." />
+                            <TextBlock x:Name="OrgbEmpty" Classes="muted" Text="Connect to OpenRGB to see your devices." />
+                            <ItemsControl x:Name="OrgbDevices">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OpenRgbDeviceVm">
+                                        <DockPanel Margin="0,3">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Classes="muted"
+                                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <CheckBox IsChecked="{Binding Selected}"><TextBlock Text="{Binding Name}" /></CheckBox>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ── Home Assistant ── -->
+            <DockPanel x:Name="PageHomeAssistant" IsVisible="False">
+                <TextBlock DockPanel.Dock="Top" Text="Home Assistant" Classes="page" />
+
+                <Border DockPanel.Dock="Top" Classes="card">
+                    <StackPanel>
+                        <TextBlock Text="Connection" Classes="title" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" MaxWidth="440" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Address" Classes="field" />
+                            <TextBox x:Name="HaUrlBox" Grid.Column="1" Margin="0,0,0,10"
+                                     PlaceholderText="e.g. http://homeassistant.local:8123" />
+                            <TextBlock Grid.Row="1" Text="Access token" Classes="field" />
+                            <TextBox x:Name="HaToken" PasswordChar="•" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10"
+                                         ToolTip.Tip="Home Assistant → your profile → Security → Long-lived access tokens → Create token" />
+                            <Button Grid.Row="1" Grid.Column="2" Content="How to get one" Margin="8,0,0,10" Click="HaTokenHelp_Click" />
+                            <CheckBox x:Name="HaInsecure" Grid.Row="2" Grid.Column="1" Margin="0,0,0,10"
+                                      Content="Accept self-signed certificates (local https)" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Save and connect" Click="HaConnect_Click" Margin="0,0,8,0" />
+                            <Button Content="Test" Click="HaTest_Click" Margin="0,0,8,0" />
+                            <Button Content="Disconnect" Click="HaDisconnect_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="HaStatus" Classes="muted" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="What to control" Classes="title" />
+                        <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,0,0,10"
+                                   Text="Tick the entities to show on the Lights page and in the tray menu. Lights, switches, input booleans, fans, scenes, scripts and buttons are supported." />
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <ComboBox x:Name="HaDomain" DockPanel.Dock="Right" Width="170" Margin="8,0,0,0"
+                                      SelectionChanged="HaFilter_Changed" />
+                            <CheckBox x:Name="HaOnlySelected" DockPanel.Dock="Right" Content="Only selected" Margin="12,0,0,0"
+                                      VerticalAlignment="Center" IsCheckedChanged="HaFilter_Changed" />
+                            <TextBox x:Name="HaSearch" TextChanged="HaFilter_Changed" PlaceholderText="Search by name or entity id" />
+                        </DockPanel>
+                        <TextBlock x:Name="HaListEmpty" DockPanel.Dock="Top" Classes="muted" Margin="0,8,0,0"
+                                   Text="Connect to Home Assistant to see your entities." />
+                        <ListBox x:Name="HaEntities" Background="Transparent">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="4,0" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:EntityVm">
+                                    <Grid ColumnDefinitions="Auto,2*,2*,*,72" Height="34">
+                                        <CheckBox IsChecked="{Binding Selected}" MinWidth="0" Margin="0,0,8,0"
+                                                  AutomationProperties.Name="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                        <TextBlock Grid.Column="2" Text="{Binding EntityId}" Classes="muted" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                                        <TextBlock Grid.Column="3" Text="{Binding State}" Classes="muted" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center" IsVisible="{Binding Selected}">
+                                            <Button Padding="6" Click="HaMoveUp_Click" ToolTip.Tip="Move up"><PathIcon Data="{StaticResource IconUp}" Width="10" Height="10" /></Button>
+                                            <Button Padding="6" Click="HaMoveDown_Click" ToolTip.Tip="Move down"><PathIcon Data="{StaticResource IconDown}" Width="10" Height="10" /></Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+
+            <!-- ── Settings ── -->
+            <ScrollViewer x:Name="PageSettings" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="Settings" Classes="page" />
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Appearance" Classes="title" />
+                            <ComboBox x:Name="AppearanceCombo" Width="260" HorizontalAlignment="Left"
+                                      SelectionChanged="Appearance_Changed">
+                                <ComboBoxItem Tag="System" Content="Follow the system" />
+                                <ComboBoxItem Tag="Light" Content="Light" />
+                                <ComboBoxItem Tag="Dark" Content="Dark" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Startup" Classes="title" />
+                            <CheckBox x:Name="StartupCheck" Content="Start when I log in"
+                                      IsCheckedChanged="Startup_Changed" Margin="0,0,0,6" />
+                            <CheckBox x:Name="MinimizedCheck" Content="When starting at login, stay in the tray"
+                                      IsCheckedChanged="Minimized_Changed" />
+                            <TextBlock Classes="muted" Margin="0,8,0,0"
+                                       Text="Closing the window keeps Pine3 Light Control running in the tray; open the app again to bring it back. Use Quit in the tray menu to exit. On GNOME the tray icon needs the AppIndicator extension; without it, closing the window minimizes it." />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="Files" Classes="title" />
+                            <TextBlock x:Name="DataPath" Classes="muted" Margin="0,0,0,10" />
+                            <WrapPanel>
+                                <Button Content="Open data folder" Margin="0,0,8,0" Click="OpenData_Click" />
+                                <Button Content="Open log" Click="OpenLog_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ── About ── -->
+            <ScrollViewer x:Name="PageAbout" IsVisible="False" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock Text="About" Classes="page" />
+                    <Border Classes="card">
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="avares://pine3-lightcontrol/Assets/icon.png" Width="72" Height="72"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" Margin="0,0,16,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Pine3 Light Control" FontSize="20" FontWeight="SemiBold" />
+                                <TextBlock x:Name="AboutVersion" Classes="muted" />
+                                <TextBlock Text="made by magnificent3" Classes="muted" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="What it does" Classes="title" />
+                            <TextBlock Classes="muted"
+                                       Text="Controls the lights, switches and scenes you choose from Home Assistant, and combines them into scenes — all from one panel and the tray." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid></Window>

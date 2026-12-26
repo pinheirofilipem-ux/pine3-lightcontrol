@@ -41,8 +41,15 @@ HA, com a integração em `custom_components/sp110e`.
   driver, `PcRgb/AdlRadeonLed.cs`, radeonusbled.h do ADL SDK). Não inventar comandos HID de gravação.
 - Toda a luz implementa `ILight` (via `LightBase`); os comandos passam por uma `SendQueue`
   (o último valor de cada tipo ganha) para os sliders não inundarem o HA.
+- Versão Linux (0.8.0): `src/Pine3LightControl.Linux` (Avalonia 12, sem root). Partilha o Core e os
+  ViewModels (`#if LINUX` no `LightVm`); a janela é uma cópia da do WPF: uma alteração à UI faz-se
+  nas duas. HID por `/dev/hidrawN` (um hidraw é a interface inteira, com vários report IDs: o
+  tamanho a escrever vem do descritor, `Core/PcRgb/Linux`), SMBus por i2c-dev só no i801 e nunca com
+  `I2C_SLAVE_FORCE`. Acesso por udev (`packaging/linux`); o do SMBus é opcional
+  (`enable-memory.sh`). Não há gravação na gráfica (a ADL é do driver Windows). Token em claro num
+  ficheiro 0600. O RGB do PC em Linux ainda não foi testado em hardware real.
 - Novos comandos/estado: acrescentar testes em `tests/` e correr `dotnet test`.
-- Versão: subir em `src/Pine3LightControl/Pine3LightControl.csproj` e `installer.iss` (o CI confere).
+- Versão: subir em `src/Pine3LightControl/Pine3LightControl.csproj` e `installer.iss` (o CI confere; a versão Linux lê a do .csproj).
 - Integração do Home Assistant em `custom_components/sp110e` (Python, HA ≥ 2025.2):
   protocolo em `protocol.py` (sem dependências), ligação em `device.py` (bleak-retry-connector,
   liga a pedido e desliga ao fim de 60 s). Versão no `manifest.json`. Testes em `tests/ha`.
@@ -58,6 +65,7 @@ HA, com a integração em `custom_components/sp110e`.
 ```bash
 dotnet test tests/Pine3LightControl.Tests        # corre em Linux
 dotnet build src/Pine3LightControl                # compila o WPF em Linux (EnableWindowsTargeting)
+./build-linux.sh                                  # .deb e .tar.gz da versão Linux
 build.bat                                         # Windows: testes + publish + instalador
 python -m unittest discover -s tests/ha           # integração HA (os testes de device.py precisam de bleak)
 ```

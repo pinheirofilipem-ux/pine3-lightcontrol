@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Versão Linux: interface em Avalonia; o resto (HA, OpenRGB, protocolos, cenas) é o Core -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>pine3-lightcontrol</AssemblyName>
+    <RootNamespace>Pine3LightControl</RootNamespace>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    <!-- A versão é a da app Windows: um só sítio para a subir -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Pine3LightControl/Pine3LightControl.csproj')), '&lt;Version&gt;([^&lt;]+)').Groups[1].Value)</Version>
+    <Product>Pine3 Light Control</Product>
+    <Company>magnificent3</Company>
+    <Copyright>made by magnificent3</Copyright>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <InvariantGlobalization>true</InvariantGlobalization>   <!-- sem depender do ICU da distribuição -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pine3LightControl.Core\Pine3LightControl.Core.csproj" />
+    <Compile Include="..\Pine3LightControl\ViewModels\*.cs" Link="ViewModels\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\Pine3LightControl\Assets\icon.png" Link="Assets\icon.png" />
+    <AvaloniaResource Include="..\Pine3LightControl\Assets\icon64.png" Link="Assets\icon64.png" />
+  </ItemGroup>
+
+</Project>

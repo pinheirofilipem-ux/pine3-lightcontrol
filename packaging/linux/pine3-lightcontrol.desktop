@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Pine3 Light Control
+Comment=Control your Home Assistant lights and PC RGB, and combine them into scenes
+Exec=pine3-lightcontrol
+Icon=pine3-lightcontrol
+Terminal=false
+Categories=Utility;
+Keywords=light;rgb;led;home assistant;scene;
+StartupWMClass=pine3-lightcontrol
