@@ -11,5 +11,7 @@ internal static class Program
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
-            .With(new X11PlatformOptions { WmClass = "pine3-lightcontrol" });
+            // Assim o Avalonia responde sempre "pode encerrar" ao gestor de sessão (KDE). Senão, o
+            // ShutdownRequested da App cancelava o reinício do PC. A app sai e grava com o SIGTERM.
+            .With(new X11PlatformOptions { WmClass = "pine3-lightcontrol", EnableSessionManagement = false });
 }

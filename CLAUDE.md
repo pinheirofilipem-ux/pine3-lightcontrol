@@ -48,6 +48,7 @@ HA, com a integração em `custom_components/sp110e`.
   `I2C_SLAVE_FORCE`. Acesso por udev (`packaging/linux`); o do SMBus é opcional
   (`enable-memory.sh`). Não há gravação na gráfica (a ADL é do driver Windows). Token em claro num
   ficheiro 0600. Em Linux só a gráfica foi confirmada em hardware real (Bazzite: usar o .tar.gz, não há apt).
+  `EnableSessionManagement = false` no `Program.cs`: sem isso a app cancela o encerrar/reiniciar do KDE (0.9.1).
   Ler o sysfs com `SysfsDevices.ReadBytes`, nunca `File.ReadAllBytes` (o tamanho anunciado é falso; 0.8.1).
 - Novos comandos/estado: acrescentar testes em `tests/` e correr `dotnet test`.
 - Versão: subir em `src/Pine3LightControl/Pine3LightControl.csproj` e `installer.iss` (o CI confere; a versão Linux lê a do .csproj).
