@@ -17,11 +17,16 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import Sp110eConfigEntry, protocol
 from .entity import Sp110eEntity
+from .pc import is_pc
+from .pc_light import async_setup_pc_lights
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: Sp110eConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
+    if is_pc(entry):
+        async_setup_pc_lights(hass, entry, async_add_entities)
+        return
     async_add_entities([Sp110eLight(entry.runtime_data, entry.title)])
 
 

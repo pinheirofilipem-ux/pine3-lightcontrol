@@ -1,4 +1,14 @@
-# SP110E LED controller — Home Assistant integration
+# Pine3 Light Control — Home Assistant integration
+
+One integration for two kinds of device, each set up on its own:
+
+- **SP110E / SP105E** Bluetooth LED controllers.
+- A **PC running Pine3 Light Control** (0.9.0 or later): its Radeon logo and Corsair memory
+  become lights in Home Assistant. See [PC lights](#pc-lights).
+
+The internal name is still `sp110e`, so controllers added before 0.3.0 keep working unchanged.
+
+## SP110E
 
 Controls Sperll **SP110E / SP105E** Bluetooth LED controllers (the ones used by the
 **LED Hue** phone app) from Home Assistant, through Home Assistant's own Bluetooth:
@@ -19,14 +29,26 @@ stack can't talk to these controllers.
 
 1. HACS → ⋮ → **Custom repositories** → add
    `https://github.com/pinheirofilipem-ux/pine3-lightcontrol`, type **Integration**.
-2. Search for **SP110E LED controller** in HACS, download it, and **restart** Home Assistant.
+2. Search for **Pine3 Light Control** in HACS, download it, and **restart** Home Assistant.
 3. Settings → Devices & services: accept the discovered **SP110E**, or
-   **Add integration → SP110E LED controller**.
+   **Add integration → Pine3 Light Control (SP110E + PC)**.
 
 Manual install: copy `custom_components/sp110e` into your Home Assistant
 `config/custom_components/` folder and restart.
 
-## Notes
+## PC lights
+
+1. In Pine3 Light Control → **Home Assistant**, connect, then tick **Show this PC's graphics
+   card and memory lights in Home Assistant**.
+2. In Home Assistant → Settings → Devices & services, add the discovered **PC**.
+
+- It uses the app's own connection and token: no broker, no open ports.
+- The lights are available while the app is running (the tray is enough) and unavailable otherwise.
+- A PC that starts Windows and Linux keeps the same entities if both use the same **PC name**.
+- Connecting sends nothing to the hardware; only a command from Home Assistant does.
+- The mouse and keyboard aren't shared.
+
+## SP110E notes
 
 - The controller accepts **one connection at a time**. The integration connects
   when it needs to and disconnects after 60 s without commands, so the LED Hue app

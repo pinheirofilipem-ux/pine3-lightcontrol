@@ -71,6 +71,8 @@ public partial class MainWindow : Window
         _hub.ListChanged += () => Dispatcher.UIThread.Post(RebuildLights);
         _hub.LightChanged += OnLightChanged;
         _hub.Ha.ConnectionChanged += () => Dispatcher.UIThread.Post(UpdateHaStatus);
+        _hub.PcShare.StatusChanged += () => Dispatcher.UIThread.Post(UpdatePcShareStatus);
+        UpdatePcShareStatus();
         _hub.Ha.EntitiesReloaded += () => Dispatcher.UIThread.Post(RebuildEntities);
 
         _hub.ScenesChanged += () => Dispatcher.UIThread.Post(RebuildScenes);
@@ -544,6 +546,15 @@ public partial class MainWindow : Window
         Shell.Open(url);
     }
 
+    private void HaSharePc_Changed(object? sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _hub.SetPcShare(HaSharePc.IsChecked == true, HaPcName.Text ?? "");
+        HaPcName.Text = _hub.Config.HomeAssistant.PcName;
+    }
+
+    private void UpdatePcShareStatus() => HaPcStatus.Text = _hub.PcShare.Status;
+
     private void SetTokenHint()
     {
         ToolTip.SetTip(HaToken, _hub.Config.HomeAssistant.IsConfigured
@@ -566,6 +577,8 @@ public partial class MainWindow : Window
         PcKeyboard.IsChecked = c.PcRgb.Keyboard;
         PcKeepConnected.IsChecked = c.PcRgb.KeepConnected;
         HaInsecure.IsChecked = c.HomeAssistant.AllowInvalidCertificate;
+        HaSharePc.IsChecked = c.HomeAssistant.SharePcLights;
+        HaPcName.Text = c.HomeAssistant.PcName;
         SetTokenHint();
         AppearanceCombo.SelectedItem = AppearanceCombo.Items.OfType<ComboBoxItem>()
             .FirstOrDefault(i => (string?)i.Tag == c.Appearance.ToString());

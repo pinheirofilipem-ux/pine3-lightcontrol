@@ -15,6 +15,10 @@ public sealed class HomeAssistantConfig
     public bool AllowInvalidCertificate { get; set; }
     /// <summary>Entidades escolhidas para aparecer no painel, pela ordem.</summary>
     public List<string> Entities { get; set; } = new();
+    /// <summary>Mostrar as luzes do PC (gráfica e memórias) no Home Assistant.</summary>
+    public bool SharePcLights { get; set; }
+    /// <summary>Nome deste PC no HA. Com o mesmo nome no Windows e no Linux, as entidades são as mesmas.</summary>
+    public string PcName { get; set; } = "PC";
 
     [JsonIgnore]
     public string Token

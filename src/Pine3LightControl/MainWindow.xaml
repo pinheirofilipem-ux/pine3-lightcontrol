@@ -452,6 +452,13 @@
                             <Button Content="Disconnect" Click="HaDisconnect_Click" />
                         </StackPanel>
                         <TextBlock x:Name="HaStatus" Style="{StaticResource Muted}" Margin="0,10,0,0" />
+                        <CheckBox x:Name="HaSharePc" Margin="0,14,0,0" Click="HaSharePc_Changed"
+                                  Content="Show this PC's graphics card and memory lights in Home Assistant" />
+                        <StackPanel Orientation="Horizontal" Margin="24,6,0,0">
+                            <TextBlock Text="PC name" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="HaPcName" Width="180" MaxLength="40" LostFocus="HaSharePc_Changed" />
+                        </StackPanel>
+                        <TextBlock x:Name="HaPcStatus" Style="{StaticResource Muted}" Margin="24,6,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 

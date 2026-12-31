@@ -1,5 +1,5 @@
 {
-  "name": "SP110E LED controller",
+  "name": "Pine3 Light Control (SP110E + PC)",
   "homeassistant": "2025.2.0",
   "render_readme": true
 }

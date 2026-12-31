@@ -3,6 +3,13 @@
     "flow_title": "{name}",
     "step": {
       "user": {
+        "description": "O que queres adicionar?",
+        "menu_options": {
+          "controller": "Controlador LED SP110E (Bluetooth)",
+          "pc": "PC com o Pine3 Light Control"
+        }
+      },
+      "controller": {
         "description": "Escolhe o controlador SP110E a adicionar.",
         "data": {
           "address": "Dispositivo"
@@ -16,15 +23,25 @@
         "data": {
           "address": "Endereço Bluetooth"
         }
+      },
+      "pc_confirm": {
+        "description": "Adicionar as luzes de {name} ({lights})? São controladas pela app Pine3 Light Control, por isso só estão disponíveis com a app aberta nesse PC."
+      },
+      "pc": {
+        "description": "Usa o mesmo nome do PC que está em Pine3 Light Control → Home Assistant. As luzes aparecem quando a app se ligar.",
+        "data": {
+          "name": "Nome do PC"
+        }
       }
     },
     "abort": {
-      "already_configured": "Este controlador já está configurado.",
+      "already_configured": "Este dispositivo já está configurado.",
       "no_devices_found": "Nenhum SP110E encontrado. Confirma que está ligado e ao alcance de um adaptador Bluetooth ou de um proxy Bluetooth do ESPHome."
     },
     "error": {
       "invalid_address": "Endereço Bluetooth inválido (formato AA:BB:CC:DD:EE:FF).",
-      "not_in_range": "O Home Assistant não está a ver este endereço. Confirma que o controlador está ligado e ao alcance."
+      "not_in_range": "O Home Assistant não está a ver este endereço. Confirma que o controlador está ligado e ao alcance.",
+      "invalid_name": "Escreve um nome com letras ou números."
     }
   },
   "entity": {

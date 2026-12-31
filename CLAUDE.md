@@ -47,7 +47,7 @@ HA, com a integração em `custom_components/sp110e`.
   tamanho a escrever vem do descritor, `Core/PcRgb/Linux`), SMBus por i2c-dev só no i801 e nunca com
   `I2C_SLAVE_FORCE`. Acesso por udev (`packaging/linux`); o do SMBus é opcional
   (`enable-memory.sh`). Não há gravação na gráfica (a ADL é do driver Windows). Token em claro num
-  ficheiro 0600. O RGB do PC em Linux ainda não foi testado em hardware real.
+  ficheiro 0600. Em Linux só a gráfica foi confirmada em hardware real (Bazzite: usar o .tar.gz, não há apt).
   Ler o sysfs com `SysfsDevices.ReadBytes`, nunca `File.ReadAllBytes` (o tamanho anunciado é falso; 0.8.1).
 - Novos comandos/estado: acrescentar testes em `tests/` e correr `dotnet test`.
 - Versão: subir em `src/Pine3LightControl/Pine3LightControl.csproj` e `installer.iss` (o CI confere; a versão Linux lê a do .csproj).
@@ -59,6 +59,12 @@ HA, com a integração em `custom_components/sp110e`.
   carrega mesmo com o controlador desligado (não usa `ConfigEntryNotReady`). A configuração nunca
   espera pela ligação (primeira ligação em segundo plano) e cada operação Bluetooth tem tempo
   limite (`OPERATION_TIMEOUT`): uma escrita sem resposta prendeu o arranque do HA durante dias.
+- A mesma integração (domínio `sp110e`, que **nunca muda**) serve as luzes do PC (0.3.0 + app 0.9.0):
+  `pc.py` (comandos WebSocket `sp110e/pc/connect` e `sp110e/pc/state`) e `pc_light.py`; na app,
+  `Core/HomeAssistant/HaPcShare.cs`. Entrada com `data.kind = "pc"`; a identidade é o nome do PC, igual no
+  Windows e no Linux. Só gráfica e memórias, desligado por omissão, e ligar nunca envia nada ao
+  hardware. O atributo `pine3_pc` esconde estas luzes da lista de entidades da app. O HACS só aceita
+  uma integração por repositório: não criar outra pasta em `custom_components`.
 - O Bluetooth direto foi retirado da app (0.2.0): neste PC o Windows não lê os serviços GATT do
   SP110E (dois adaptadores, app e Chrome); o HA (Linux) e o iPhone leem `FFE0/FFE1` sem problemas.
 

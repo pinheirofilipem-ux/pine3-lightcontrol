@@ -34,7 +34,9 @@ public sealed class HaEntity
     }
 
     public string Domain => EntityId.Split('.', 2)[0];
-    public bool IsSupported => SupportedDomains.Contains(Domain);
+    /// <summary>Luz de um PC com esta app (integração sp110e): a app já a mostra diretamente.</summary>
+    public bool IsPcLight => Str("pine3_pc") is not null;
+    public bool IsSupported => SupportedDomains.Contains(Domain) && !IsPcLight;
     public string FriendlyName => Str("friendly_name") ?? EntityId;
     public bool IsOn => State == "on";
     public bool IsAvailable => State != "unavailable";

@@ -1,6 +1,14 @@
 """Constantes da integração SP110E."""
 
+# O domínio nunca muda (as entradas e entidades já criadas dependem dele), apesar de a
+# integração também servir as luzes do PC com a app Pine3 Light Control.
 DOMAIN = "sp110e"
+
+# Tipo de entrada: sem CONF_KIND é um SP110E (todas as anteriores à 0.3.0).
+CONF_KIND = "kind"
+KIND_PC = "pc"
+CONF_LIGHTS = "lights"
+DEFAULT_PC_NAME = "PC"
 
 # Nomes que estes controladores anunciam por Bluetooth (app "LED Hue").
 DEVICE_NAMES = ("SP110E", "SP105E")

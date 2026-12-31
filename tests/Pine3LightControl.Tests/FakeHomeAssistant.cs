@@ -29,6 +29,10 @@ sealed class FakeHomeAssistant : IAsyncDisposable
 
     public string Url { get; }
     public int Connections;
+    /// <summary>Integração sp110e ≥ 0.3.0 instalada (comandos sp110e/pc/*).</summary>
+    public volatile bool HasPcIntegration = true;
+    public readonly ConcurrentQueue<JsonObject> PcMessages = new();
+    public int PcSubscription;
 
     private static JsonObject State(string id, string state, string attrs) => new()
     {
@@ -78,6 +82,22 @@ sealed class FakeHomeAssistant : IAsyncDisposable
                     _subscriptionId = id;
                     await Send(Result(id, null));
                     break;
+                case "sp110e/pc/connect" or "sp110e/pc/state" when !HasPcIntegration:
+                    await Send(new JsonObject
+                    {
+                        ["id"] = id, ["type"] = "result", ["success"] = false,
+                        ["error"] = new JsonObject { ["code"] = "unknown_command", ["message"] = "Unknown command." },
+                    });
+                    break;
+                case "sp110e/pc/connect":
+                    PcMessages.Enqueue(m);
+                    PcSubscription = id;
+                    await Send(Result(id, new JsonObject { ["added"] = false }));
+                    break;
+                case "sp110e/pc/state" or "unsubscribe_events":
+                    PcMessages.Enqueue(m);
+                    await Send(Result(id, null));
+                    break;
                 case "call_service":
                     ServiceCalls.Enqueue(m);
                     await Send(Result(id, new JsonObject()));
@@ -117,6 +137,12 @@ sealed class FakeHomeAssistant : IAsyncDisposable
             },
         });
     }
+
+    /// <summary>Evento da integração para a app (comandos das luzes do PC).</summary>
+    public Task PushPc(string json) => Send(new JsonObject
+    {
+        ["id"] = PcSubscription, ["type"] = "event", ["event"] = JsonNode.Parse(json),
+    });
 
     /// <summary>Fecha a ligação atual (simula reinício do HA).</summary>
     public void DropClient() => _client?.Abort();

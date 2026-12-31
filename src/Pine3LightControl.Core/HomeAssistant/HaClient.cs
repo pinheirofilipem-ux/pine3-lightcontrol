@@ -17,6 +17,7 @@ public sealed class HaClient : IAsyncDisposable
 {
     private readonly ConcurrentDictionary<string, HaEntity> _entities = new();
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> _pending = new();
+    private readonly ConcurrentDictionary<int, Action<JsonElement>> _subscriptions = new();
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private ClientWebSocket? _ws;
     private CancellationTokenSource? _cts;
@@ -199,11 +200,17 @@ public sealed class HaClient : IAsyncDisposable
                         tcs.TrySetResult(m.TryGetProperty("result", out var r) ? r.Clone() : default);
                     else
                     {
-                        var err = m.TryGetProperty("error", out var e) && e.TryGetProperty("message", out var em)
-                            ? em.GetString() : "request failed";
-                        tcs.TrySetException(new HaException(err ?? "request failed"));
+                        m.TryGetProperty("error", out var e);
+                        string? Field(string n) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(n, out var f) &&
+                            f.ValueKind == JsonValueKind.String ? f.GetString() : null;
+                        tcs.TrySetException(new HaException(Field("message") ?? "request failed", Field("code")));
                     }
                 }
+                break;
+            case "event" when m.TryGetProperty("id", out var subEl) && subEl.TryGetInt32(out var subId) &&
+                              _subscriptions.TryGetValue(subId, out var handler):
+                if (m.TryGetProperty("event", out var payload))
+                    try { handler(payload.Clone()); } catch (Exception ex) { Log.Write($"[HA] {ex.Message}"); }
                 break;
             case "event":
                 if (m.TryGetProperty("event", out var ev) && ev.TryGetProperty("data", out var data) &&
@@ -246,23 +253,56 @@ public sealed class HaClient : IAsyncDisposable
         finally { _sendLock.Release(); }
     }
 
-    private async Task<JsonElement> RequestAsync(JsonObject msg, CancellationToken ct)
+    /// <summary>Envia um comando WebSocket e devolve o resultado.</summary>
+    public Task<JsonElement> SendCommandAsync(JsonObject msg, CancellationToken ct = default)
+    {
+        if (State != HaConnectionState.Connected) throw new HaException("Not connected to Home Assistant");
+        return RequestAsync(msg, ct);
+    }
+
+    /// <summary>
+    /// Comando que fica a enviar eventos (o handler corre na thread de leitura). Devolve o
+    /// id da subscrição e o resultado; acaba com a ligação ou com <see cref="UnsubscribeAsync"/>.
+    /// </summary>
+    public async Task<(int Id, JsonElement Result)> SubscribeAsync(JsonObject msg, Action<JsonElement> handler,
+        CancellationToken ct = default)
+    {
+        if (State != HaConnectionState.Connected) throw new HaException("Not connected to Home Assistant");
+        int id = 0;
+        var result = await RequestAsync(msg, ct, i => { id = i; _subscriptions[i] = handler; }).ConfigureAwait(false);
+        return (id, result);
+    }
+
+    public async Task UnsubscribeAsync(int id, CancellationToken ct = default)
+    {
+        if (!_subscriptions.TryRemove(id, out _) || State != HaConnectionState.Connected) return;
+        await RequestAsync(new JsonObject { ["type"] = "unsubscribe_events", ["subscription"] = id }, ct).ConfigureAwait(false);
+    }
+
+    private async Task<JsonElement> RequestAsync(JsonObject msg, CancellationToken ct, Action<int>? assigned = null)
     {
         var ws = _ws ?? throw new HaException("Not connected to Home Assistant");
         var id = Interlocked.Increment(ref _nextId);
         msg["id"] = id;
         var tcs = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = tcs;
+        assigned?.Invoke(id);   // antes de enviar: os eventos podem chegar logo a seguir
         try
         {
             await SendRawAsync(ws, msg, ct).ConfigureAwait(false);
             return await tcs.Task.WaitAsync(RequestTimeout, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            _subscriptions.TryRemove(id, out _);
+            throw;
         }
         finally { _pending.TryRemove(id, out _); }
     }
 
     private void FailPending()
     {
+        _subscriptions.Clear();
         foreach (var k in _pending.Keys)
             if (_pending.TryRemove(k, out var t)) t.TrySetException(new HaException("Connection lost"));
     }
@@ -315,4 +355,8 @@ public sealed class HaClient : IAsyncDisposable
     }
 }
 
-public sealed class HaException(string message) : Exception(message);
+public sealed class HaException(string message, string? code = null) : Exception(message)
+{
+    /// <summary>Código do HA (ex.: "unknown_command"), se veio dele.</summary>
+    public string? Code { get; } = code;
+}

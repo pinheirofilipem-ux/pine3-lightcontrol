@@ -20,6 +20,9 @@ made by magnificent3
 - **PC RGB (OpenRGB, optional):** graphics card, memory and any other device OpenRGB sees, through
   its SDK server (TCP 6742): on/off, brightness and color. Devices with the same name
   (e.g. four memory modules) are controlled as one light.
+- **This PC in Home Assistant (optional):** the graphics card and memory lights can appear in Home
+  Assistant as lights, for automations and wall buttons. It needs the
+  [integration](custom_components/sp110e/README.md) 0.3.0 or later.
 - **Scenes:** set the lights the way you want, tick the ones that belong to the scene and
   save it. One click (or the tray) puts every light back the same way: on/off,
   brightness, color or color temperature, effect, and Home Assistant scenes/scripts to run.
@@ -73,7 +76,7 @@ Differences from Windows:
 - **GNOME** only shows tray icons with the AppIndicator extension (Ubuntu includes it). Without it,
   closing the window minimizes it.
 
-The PC RGB part has been tested with simulated devices, not yet on real hardware under Linux.
+Under Linux, the graphics card has been confirmed on real hardware; the rest has been tested with simulated devices.
 
 Build it with `./build-linux.sh` (.NET 10 SDK); the packages end up in `dist/`.
 

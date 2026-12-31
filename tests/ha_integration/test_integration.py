@@ -108,8 +108,10 @@ async def test_bluetooth_discovery_flow(hass: HomeAssistant) -> None:
 async def test_user_flow(hass: HomeAssistant) -> None:
     with patch("custom_components.sp110e.config_flow.async_discovered_service_info", return_value=[INFO]):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+        assert result["type"] is FlowResultType.MENU
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "controller"})
         assert result["type"] is FlowResultType.FORM
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "controller"
         with patch("custom_components.sp110e.async_setup_entry", return_value=True):
             result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_ADDRESS: ADDRESS})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -129,6 +131,7 @@ async def test_discovery_without_name(hass: HomeAssistant) -> None:
 async def test_manual_address(hass: HomeAssistant) -> None:
     with patch("custom_components.sp110e.config_flow.async_discovered_service_info", return_value=[]):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "controller"})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "manual"
 

@@ -1,4 +1,4 @@
-"""Integração SP110E (controladores LED da app "LED Hue") por Bluetooth."""
+"""Controladores LED SP110E (app "LED Hue") por Bluetooth e luzes do PC (Pine3 Light Control)."""
 
 from __future__ import annotations
 
@@ -9,19 +9,35 @@ from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
 
-from .const import REFRESH_INTERVAL_SECONDS
+from . import pc
+from .const import DOMAIN, REFRESH_INTERVAL_SECONDS
 from .device import Sp110eDevice
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.LIGHT, Platform.NUMBER]
+PC_PLATFORMS: list[Platform] = [Platform.LIGHT]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type Sp110eConfigEntry = ConfigEntry[Sp110eDevice]
 
 
+async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
+    pc.async_setup_websocket(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: Sp110eConfigEntry) -> bool:
+    if pc.is_pc(entry):
+        await hass.config_entries.async_forward_entry_setups(entry, PC_PLATFORMS)
+        pc.notify(hass, entry, "added")
+        return True
+
     address: str = entry.data[CONF_ADDRESS].upper()
     ble_device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
     device = Sp110eDevice(ble_device, entry.data.get(CONF_NAME) or entry.title, address)
@@ -79,6 +95,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: Sp110eConfigEntry) -> bo
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: Sp110eConfigEntry) -> bool:
+    if pc.is_pc(entry):
+        unloaded = await hass.config_entries.async_unload_platforms(entry, PC_PLATFORMS)
+        if unloaded:
+            pc.notify(hass, entry, "removed")
+        return unloaded
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.disconnect()

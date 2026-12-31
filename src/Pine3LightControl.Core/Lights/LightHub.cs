@@ -18,6 +18,7 @@ public sealed class LightHub : IAsyncDisposable
     public LightHub(AppConfig config)
     {
         Config = config;
+        PcShare = new HaPcShare(this);
         // O rato e o teclado deixaram de entrar nas cenas (0.6.0): tira-os das já gravadas
         bool stripped = false;
         foreach (var sc in config.Scenes)
@@ -40,6 +41,8 @@ public sealed class LightHub : IAsyncDisposable
 
     public AppConfig Config { get; }
     public HaClient Ha { get; } = new();
+    /// <summary>Luzes deste PC publicadas no Home Assistant (opcional).</summary>
+    public HaPcShare PcShare { get; }
     public OpenRgbClient OpenRgb { get; } = new();
 
     /// <summary>Luzes adicionadas/removidas.</summary>
@@ -251,6 +254,18 @@ public sealed class LightHub : IAsyncDisposable
         SyncHaLights();
     }
 
+    /// <summary>Mostra (ou deixa de mostrar) as luzes deste PC no Home Assistant.</summary>
+    public void SetPcShare(bool share, string name)
+    {
+        var h = Config.HomeAssistant;
+        name = string.IsNullOrWhiteSpace(name) ? "PC" : name.Trim();
+        if (h.SharePcLights == share && h.PcName == name) return;
+        h.SharePcLights = share;
+        h.PcName = name;
+        Config.Save();
+        PcShare.Refresh();
+    }
+
     /// <summary>Muda a posição de uma entidade no painel.</summary>
     public void MoveHaEntity(string entityId, int delta)
     {
@@ -365,6 +380,7 @@ public sealed class LightHub : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        PcShare.Dispose();
         await Ha.DisposeAsync().ConfigureAwait(false);
         await OpenRgb.DisposeAsync().ConfigureAwait(false);
         FlushPcState();
