@@ -47,12 +47,27 @@ public static class SysfsDevices
                 int iface = at >= 0 && int.TryParse(phys[(at + 6)..], out var n) ? n : -1;
                 list.Add(new HidRawDevice("/dev/" + Path.GetFileName(dir),
                     (ushort)uint.Parse(id[1], NumberStyles.HexNumber), (ushort)uint.Parse(id[2], NumberStyles.HexNumber),
-                    iface, HidReportDescriptor.Parse(File.ReadAllBytes(Path.Combine(dir, "device/report_descriptor")))));
+                    iface, HidReportDescriptor.Parse(ReadBytes(Path.Combine(dir, "device/report_descriptor")))));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or KeyNotFoundException
-                                          or FormatException or IndexOutOfRangeException or OverflowException or ArgumentException) { }
+                                          or FormatException or IndexOutOfRangeException or OverflowException or ArgumentException)
+            {
+                Log.Write($"[HID] {Path.GetFileName(dir)} ignorado: {e.Message}");
+            }
         }
         return list.OrderBy(d => d.DevicePath.Length).ThenBy(d => d.DevicePath, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// Lê um ficheiro do sysfs até ao fim. Não usar File.ReadAllBytes: o sysfs anuncia um
+    /// tamanho fixo (4096) maior do que o conteúdo e o .NET lança EndOfStreamException.
+    /// </summary>
+    public static byte[] ReadBytes(string path)
+    {
+        using var f = File.OpenRead(path);
+        using var m = new MemoryStream();
+        f.CopyTo(m);
+        return m.ToArray();
     }
 
     /// <summary>

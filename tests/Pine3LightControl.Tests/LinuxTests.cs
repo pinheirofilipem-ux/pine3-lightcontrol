@@ -95,6 +95,16 @@ public sealed class LinuxTests : IDisposable
         Assert.Empty(SysfsDevices.HidRaw(Path.Combine(_sys, "nada")));
     }
 
+    /// <summary>O sysfs verdadeiro anuncia 4096 bytes para ficheiros mais curtos (0.8.0 não detetava nada).</summary>
+    [Fact]
+    public void ReadsRealSysfsFilesShorterThanTheirDeclaredSize()
+    {
+        const string mtu = "/sys/class/net/lo/mtu";
+        if (!File.Exists(mtu)) return;   // Windows
+        Assert.True(new FileInfo(mtu).Length > 10);
+        Assert.Equal(File.ReadAllText(mtu), System.Text.Encoding.ASCII.GetString(SysfsDevices.ReadBytes(mtu)));
+    }
+
     [Fact]
     public void OnlyTheIntelSmbusIsAccepted()
     {
